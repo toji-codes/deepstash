@@ -1,9 +1,3 @@
-/* ==========================================================================
-   KHANGS BOOKSHELF — Dynamische Logik für window.BOOKS_DATA
-   Erweitert sich automatisch, sobald neue Bücher/Kapitel/Lehren in data.js
-   hinzugefügt werden.
-   ========================================================================== */
-
 (function () {
   "use strict";
 
@@ -15,17 +9,15 @@
     LAST_LESSON: "khangs_bookshelf_last_lesson_v2"
   };
 
-  // Antike Farb-Paletten für automatische Buchrücken (funktioniert für beliebig viele neue Bücher)
   const ANTIQUE_SPINE_PALETTES = [
-    "linear-gradient(155deg, #3b3228 0%, #231d17 100%)", // Dunkle Bronze / Kohle
-    "linear-gradient(155deg, #4b5842 0%, #2f3829 100%)", // Olivenhain / Lorbeer
-    "linear-gradient(155deg, #6e3b2e 0%, #46231a 100%)", // Attisches Terrakotta
-    "linear-gradient(155deg, #2d3e4e 0%, #1b2631 100%)", // Ägäisches Tiefblau
-    "linear-gradient(155deg, #5d4732 0%, #3a2b1d 100%)", // Antikes Leder / Ocker
-    "linear-gradient(155deg, #4a3548 0%, #2c1e2b 100%)"  // Kaiserpurpur (Marcus Aurelius)
+    "linear-gradient(155deg, #3b3228 0%, #231d17 100%)",
+    "linear-gradient(155deg, #4b5842 0%, #2f3829 100%)",
+    "linear-gradient(155deg, #6e3b2e 0%, #46231a 100%)",
+    "linear-gradient(155deg, #2d3e4e 0%, #1b2631 100%)",
+    "linear-gradient(155deg, #5d4732 0%, #3a2b1d 100%)",
+    "linear-gradient(155deg, #4a3548 0%, #2c1e2b 100%)"
   ];
 
-  // Alle Lehren dynamisch aus window.BOOKS_DATA flach indizieren
   const ALL_LESSONS = [];
   const LESSON_MAP = new Map();
   const BOOK_MAP = new Map();
@@ -55,7 +47,6 @@
     });
   });
 
-  // App State
   const state = {
     activeTab: "home",
     currentHomeLessonId: null,
@@ -63,19 +54,16 @@
     viewCounts: loadViewCounts(),
     librarySearch: "",
     libraryRoute: {
-      mode: "books", // "books" | "book-detail" | "lesson-detail"
+      mode: "books",
       bookId: null,
       lessonId: null
     },
     bookmarksRoute: {
-      mode: "list", // "list" | "lesson-detail"
+      mode: "list",
       lessonId: null
     }
   };
 
-  // ========================================================================
-  // LocalStorage Helpers
-  // ========================================================================
   function loadBookmarks() {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.BOOKMARKS);
@@ -131,9 +119,6 @@
     renderCurrentView();
   }
 
-  // ========================================================================
-  // Gewichtete Randomisierung (Spaced-Repetition-Prinzip)
-  // ========================================================================
   function pickWeightedRandomLesson(excludeId = null) {
     if (ALL_LESSONS.length === 0) return null;
     if (ALL_LESSONS.length === 1) return ALL_LESSONS[0];
@@ -165,10 +150,6 @@
     return weighted[weighted.length - 1].lesson;
   }
 
-  // ========================================================================
-  // Text- & HTML-Formatierung (unterstützt 
-
-  // ========================================================================
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
     return String(str)
@@ -182,19 +163,15 @@
   function formatRichTextBlocks(rawText) {
     if (!rawText || typeof rawText !== "string") return "";
     const blocks = rawText
-      .split(/
-{2,}/)
+      .split(/\r?\n{2,}/)
       .map((b) => b.trim())
       .filter(Boolean);
 
     return blocks
       .map((block) => {
         let safe = escapeHtml(block);
-        
         safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-        // Einzelne Zeilenumbrüche innerhalb eines Absatzes erhalten
-        safe = safe.replace(/
-/g, "<br>");
+        safe = safe.replace(/\r?\n/g, "<br>");
         return `<p>${safe}</p>`;
       })
       .join("");
@@ -252,9 +229,6 @@
     `;
   }
 
-  // ========================================================================
-  // Einzelne Lehre als antike Steintafel rendern
-  // ========================================================================
   function renderLessonCardHtml(lesson) {
     if (!lesson) {
       return `
@@ -268,7 +242,6 @@
     const saved = isBookmarked(lesson.id);
     const views = getViewCount(lesson.id);
 
-    // Prüfen, ob takeaway sich inhaltlich vom Titel unterscheidet
     const cleanTitle = String(lesson.title || "").trim();
     const cleanTakeaway = String(lesson.takeaway || "").trim();
     const showSeparateTakeaway =
@@ -325,9 +298,6 @@
     `;
   }
 
-  // ========================================================================
-  // HOME / ORACULUM VIEW
-  // ========================================================================
   function loadNextHomePost(advance = true) {
     if (advance || !state.currentHomeLessonId) {
       const next = pickWeightedRandomLesson(state.currentHomeLessonId);
@@ -351,14 +321,10 @@
     cardEl.innerHTML = renderLessonCardHtml(lesson);
   }
 
-  // ========================================================================
-  // BIBLIOTHECA VIEW (Dynamische Kategorien + Live-Suche + Buchdetails)
-  // ========================================================================
   function renderLibraryView() {
     const container = document.getElementById("libraryContainer");
     const route = state.libraryRoute;
 
-    // 1. Einzelne Lehre im Detail
     if (route.mode === "lesson-detail" && route.lessonId) {
       const lesson = LESSON_MAP.get(route.lessonId);
       container.innerHTML = `
@@ -374,7 +340,6 @@
       return;
     }
 
-    // 2. Kapitel & Lehren eines bestimmten Buches
     if (route.mode === "book-detail" && route.bookId) {
       const book = BOOK_MAP.get(route.bookId);
       if (!book) {
@@ -454,10 +419,8 @@
       return;
     }
 
-    // 3. Gesamtübersicht aller Bücher (dynamisch nach Kategorien gruppiert)
     const query = state.librarySearch.trim().toLowerCase();
 
-    // Wenn gesucht wird, passende Lehren direkt anzeigen
     if (query.length > 0) {
       const matchingLessons = ALL_LESSONS.filter(
         (l) =>
@@ -525,7 +488,6 @@
       return;
     }
 
-    // Kategorien dynamisch in der Reihenfolge ihres Auftretens in data.js sammeln
     const categoriesMap = new Map();
     BOOKS_DATA.forEach((book, idx) => {
       if (!book || !book.id) return;
@@ -632,9 +594,6 @@
     });
   }
 
-  // ========================================================================
-  // CODEX / BOOKMARKS VIEW
-  // ========================================================================
   function renderBookmarksView() {
     const container = document.getElementById("bookmarksContainer");
     const route = state.bookmarksRoute;
@@ -717,9 +676,6 @@
     `;
   }
 
-  // ========================================================================
-  // Navigation & Global Event Handling
-  // ========================================================================
   function switchTab(tabName) {
     state.activeTab = tabName;
 
@@ -893,7 +849,6 @@
     loadNextHomePost(true);
   });
 
-  // Initialisierung
   function init() {
     updateBookmarkBadge();
     const initialLesson = pickWeightedRandomLesson(null);
