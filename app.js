@@ -168,7 +168,6 @@
   // ========================================================================
   // Text- & HTML-Formatierung (unterstützt 
 
- Absätze & **Fettschrift**)
   // ========================================================================
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
@@ -191,7 +190,7 @@
     return blocks
       .map((block) => {
         let safe = escapeHtml(block);
-        // **fett** in <strong> umwandeln
+        
         safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
         // Einzelne Zeilenumbrüche innerhalb eines Absatzes erhalten
         safe = safe.replace(/
